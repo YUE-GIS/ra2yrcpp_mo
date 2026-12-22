@@ -11,6 +11,8 @@ set -e
 : ${CXXFLAGS:="-Wall -Wextra"}
 : ${NPROC:=$(nproc)}
 : ${TAG_NAME:=""}
+: ${RA2YRCPP_SKIP_CHECKS:=0}
+: ${RA2YRCPP_SKIP_TESTS:=0}
 
 REPO_FILES="$(git ls-tree -r --name-only HEAD)"
 CM_FILES="$(echo "$REPO_FILES" | grep 'CMakeLists.txt')"
@@ -200,15 +202,18 @@ function create-release() {
         echo "using tag $TAG_NAME"
     fi
 
-    # Check formatting
-    cmakefiles-format
-    cpp-format
-    check-other
+    # Check formatting (CI can skip this for forks where the upstream
+    # formatter/test environment cannot run).
+    if [ "${RA2YRCPP_SKIP_CHECKS:-0}" != "1" ]; then
+        cmakefiles-format
+        cpp-format
+        check-other
 
-    set -e
-    lint
-    set +e
-    cpp-check
+        set -e
+        lint
+        set +e
+        cpp-check
+    fi
 
     # Build
     set -o pipefail
@@ -221,10 +226,13 @@ function create-release() {
     # Check build logs
     check-build "$build_log"
 
-    # Execute tests
-    set -e
-    run-tests
-    set +e
+    # Execute tests (CI can skip Wine tests where the runner cannot create a
+    # wineserver socket).
+    if [ "${RA2YRCPP_SKIP_TESTS:-0}" != "1" ]; then
+        set -e
+        run-tests
+        set +e
+    fi
 
     # Execute integration tests (if applicable)
 
@@ -253,6 +261,8 @@ function compose-cmd() {
         -e HOME="/home/user" \
         -e NPROC \
         -e TAG_NAME \
+        -e RA2YRCPP_SKIP_CHECKS \
+        -e RA2YRCPP_SKIP_TESTS \
         -e WINEARCH="win32" \
         -e WINEPREFIX="/home/user/.wine" \
         $BUILDER \

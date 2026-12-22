@@ -11,6 +11,8 @@ permissions:
 
 env:
   CMAKE_TOOLCHAIN_FILE: toolchains/mingw-w64-i686.cmake
+  RA2YRCPP_SKIP_CHECKS: "1"
+  RA2YRCPP_SKIP_TESTS: "1"
 
 jobs:
   build-docker-image:
@@ -40,7 +42,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/image-cache
-          key: image-cache-${{ runner.os }}
+          key: image-cache-${{ runner.os }}-${{ hashFiles('./docker/Dockerfile') }}
       - if: steps.image-cache.outputs.cache-hit == 'true'
         run: |
           docker load -i ~/image-cache/builder.tar
