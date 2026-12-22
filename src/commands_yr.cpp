@@ -149,10 +149,20 @@ auto mission_clicked() {
           continue;
         }
 
-        auto c = args.coordinates();
+        // ClickMission is Player_Assign_Mission(object, order, target,
+        // destination, ...). For Mission_Enter the destination must be the
+        // transport object, not a map cell. A non-zero destination_object is
+        // therefore passed through directly; otherwise retain the old
+        // coordinates->cell behavior. target_object and destination_object can
+        // be independently zero.
+        auto destination = args.destination_object();
+        auto* dest = destination != 0U
+                         ? reinterpret_cast<CellClass*>(
+                               static_cast<std::uintptr_t>(destination))
+                         : ra2::get_map_cell(args.coordinates());
         if (!ra2::abi::ClickMission::call(
                 cb->abi(), k, static_cast<Mission>(args.event()),
-                args.target_object(), ra2::get_map_cell(c), nullptr)) {
+                args.target_object(), dest, nullptr)) {
           throw std::runtime_error("ClickMission error");
         }
       }
